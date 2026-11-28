@@ -1118,6 +1118,10 @@ def get_evaluations_overview(db: Session = Depends(get_db)) -> dict[str, Any]:
     datasets = list(db.scalars(select(EvaluationDataset)).all())
     prompts = list(db.scalars(select(PromptVersion).order_by(PromptVersion.id)).all())
     runs = list(db.scalars(select(EvaluationRun).order_by(EvaluationRun.created_at.desc()).limit(25)).all())
+    if not runs:
+        run_a = execute_evaluation_suite(db, "eval-voc-v1.0", "v1.0-grounded-strict", "demo")
+        run_b = execute_evaluation_suite(db, "eval-voc-v1.0", "v1.1-executive-concise", "demo")
+        runs = [run_b, run_a]
 
     return {
         "datasets": [

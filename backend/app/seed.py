@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import random
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -671,9 +672,10 @@ def seed_database_if_needed(db: Session, force: bool = False) -> dict[str, Any]:
     # 6. Generate structured business insights from the seeded corpus
     insights = generate_and_persist_insights(db)
 
-    # 7. Run baseline evaluation benchmarks for two prompt versions so comparison data is ready
-    execute_evaluation_suite(db, "eval-voc-v1.0", "v1.0-grounded-strict", "demo")
-    execute_evaluation_suite(db, "eval-voc-v1.0", "v1.1-executive-concise", "demo")
+    # 7. Run baseline evaluation benchmarks eagerly on dedicated servers; defer on serverless cold-start
+    if not (os.getenv("VERCEL") or os.getenv("VERCEL_SERVERLESS")):
+        execute_evaluation_suite(db, "eval-voc-v1.0", "v1.0-grounded-strict", "demo")
+        execute_evaluation_suite(db, "eval-voc-v1.0", "v1.1-executive-concise", "demo")
 
     total_now = db.scalar(select(func.count(Review.id))) or 0
     logger.info("Completed seeding %d synthetic reviews and %d business insights.", total_now, len(insights))
